@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { build } from "esbuild";
 import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -135,6 +136,20 @@ try {
   const output = run(process.execPath, [join(consumer, "smoke.mjs")], consumer);
   assert.match(output, /packed imports and synthetic pipeline passed/);
 
+  writeFileSync(
+    join(consumer, "browser-entry.mjs"),
+    'import { createBrowserPipeline } from "@zil-digital/zyapa-asr/browser"; console.log(typeof createBrowserPipeline);',
+  );
+  await build({
+    entryPoints: [join(consumer, "browser-entry.mjs")],
+    outfile: join(consumer, "browser-bundle.mjs"),
+    bundle: true,
+    platform: "browser",
+    format: "esm",
+    external: ["@huggingface/transformers", "onnxruntime-web", "onnxruntime-web/*"],
+    logLevel: "silent",
+  });
+
   console.log(
     JSON.stringify({
       ok: true,
@@ -142,6 +157,7 @@ try {
       files: paths.length,
       bytes: statSync(tarball).size,
       consumer: output.trim(),
+      browserBundle: "passed",
     }),
   );
 } finally {
