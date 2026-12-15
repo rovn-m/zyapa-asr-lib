@@ -82,3 +82,17 @@ test("buildResult keeps explicitly fixed speaker labels", () => {
   assert.equal(result.utterances[0].speaker, "ME");
   assert.equal(result.diarization[0].speaker, "SPEAKER_00");
 });
+
+test("mergeAsrDiar does not merge chunks from different optional channels", () => {
+  const utterances = mergeAsrDiar(
+    [
+      { start: 0, end: 1, text: "mic", speaker: "ME", channel: "mic" },
+      { start: 1.1, end: 2, text: "meeting", speaker: "ME", channel: "meeting" },
+    ],
+    [],
+  );
+
+  assert.equal(utterances.length, 2);
+  assert.equal(utterances[0].channel, "mic");
+  assert.equal(utterances[1].channel, "meeting");
+});

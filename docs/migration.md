@@ -89,7 +89,7 @@ Do not fork ASR utilities for live transcription. The root entry still exposes:
 - `deloop()`, `pickDtype()`, `detectDevice()`;
 - `assignSpeaker()` and `buildResult()` for finalization.
 
-Live-only channel types, `ME`, capture, VAD, ring buffers, OPFS, and hallucination filtering remain product code. A known speaker can still be supplied as `AsrChunk.speaker`; `buildResult(..., fixedSpeakers)` preserves labels such as the product's `ME`.
+Live-only channel union types, `ME`, capture, VAD, ring buffers, OPFS, and hallucination filtering remain product code. A known speaker can still be supplied as `AsrChunk.speaker`; `buildResult(..., fixedSpeakers)` preserves labels such as the product's `ME`. The optional `AsrChunk.channel` accepts the product's channel value as an opaque string, preserves it on utterances, and prevents cross-channel merging.
 
 ## Lifecycle and behavior changes to account for
 

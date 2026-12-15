@@ -19,6 +19,8 @@ export interface AsrChunk {
   text: string;
   /** Overrides diarization when the speaker is already known. */
   speaker?: string;
+  /** Optional host-defined channel; chunks from different channels are never merged. */
+  channel?: string;
 }
 
 export interface AsrResult {
@@ -52,6 +54,8 @@ export interface Utterance {
   speaker: string;
   text: string;
   words: Word[];
+  /** Optional host-defined channel preserved from the first chunk. */
+  channel?: string;
 }
 
 export interface SpeakerStat {

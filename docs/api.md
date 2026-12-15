@@ -154,7 +154,7 @@ buildResult(chunks, diarization, duration, gap = 1, fixedSpeakers?): Transcripti
 alignTranscription // alias of buildResult
 ```
 
-Input ASR chunks must be chronological. A preassigned `chunk.speaker` overrides diarization. With no overlap, the nearest diarization segment is used. `fixedSpeakers` preserves selected labels during normalization.
+Input ASR chunks must be chronological. A preassigned `chunk.speaker` overrides diarization. With no overlap, the nearest diarization segment is used. `fixedSpeakers` preserves selected labels during normalization. An optional opaque `chunk.channel` is preserved and prevents merging adjacent chunks from different channels.
 
 ## ASR APIs
 

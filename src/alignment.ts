@@ -69,7 +69,12 @@ export function mergeAsrDiar(chunks: AsrChunk[], diarization: DiarSegment[], gap
   for (const chunk of chunks) {
     const speaker = chunk.speaker ?? assignSpeaker(chunk, diarization) ?? "SPEAKER_00";
     const last = utterances.at(-1);
-    if (last && last.speaker === speaker && chunk.start - last.end <= gap) {
+    if (
+      last &&
+      last.speaker === speaker &&
+      last.channel === chunk.channel &&
+      chunk.start - last.end <= gap
+    ) {
       last.end = Math.max(last.end, chunk.end);
       last.text = `${last.text} ${chunk.text}`.trim();
       last.words.push({ t0: chunk.start, t1: chunk.end, w: chunk.text });
@@ -80,6 +85,7 @@ export function mergeAsrDiar(chunks: AsrChunk[], diarization: DiarSegment[], gap
         speaker,
         text: chunk.text,
         words: [{ t0: chunk.start, t1: chunk.end, w: chunk.text }],
+        ...(chunk.channel !== undefined ? { channel: chunk.channel } : {}),
       });
     }
   }
