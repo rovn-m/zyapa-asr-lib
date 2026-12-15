@@ -1,0 +1,12 @@
+Zyapa ASR library
+Copyright (c) 2024–2026 ZIL DIGITAL LLC
+
+This package contains a curated extraction of the reusable ASR and diarization core
+from the Zyapa ASR product. Product UI, branding, recordings, transcripts, private
+history, and deployment configuration are not part of this distribution.
+
+No model weights, ONNX Runtime binaries, or third-party dependency bundles are
+included in the source repository or npm tarball. Third-party runtime dependencies
+and downloadable models retain their own licenses and notices.
+
+See THIRD_PARTY_NOTICES.md and docs/models.md for upstream references.

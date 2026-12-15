@@ -35,11 +35,12 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "tsx --test test/*.test.ts",
-    "test:quality": "tsx test/quality.test.ts",
-    "lint": "eslint src test examples --no-error-on-unmatched-pattern --max-warnings=0",
-    "format": "prettier --write src test examples scripts docs README.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md CHANGELOG.md",
-    "format:check": "prettier --check src test examples scripts docs README.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md CHANGELOG.md",
-    "test:package": "node scripts/package-smoke.mjs",
+    "test:quality": "tsx quality/run.ts",
+    "lint": "eslint src test examples quality --no-error-on-unmatched-pattern --max-warnings=0",
+    "format": "prettier --write src test examples quality scripts docs README.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md CHANGELOG.md",
+    "format:check": "prettier --check src test examples quality scripts docs README.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md CHANGELOG.md",
+    "test:package": "npm run build && node scripts/package-smoke.mjs",
+    "prepare": "npm run build",
     "prepack": "npm run build"
   },
   "dependencies": {

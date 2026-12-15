@@ -11,3 +11,4 @@ npm-debug.log*
 .tmp/
 tmp/
 test-results/
+.tmp-package-*
