@@ -1,0 +1,94 @@
+{
+  "name": "@zil-digital/zyapa-asr",
+  "version": "0.1.0",
+  "description": "Local-first Whisper transcription and speaker diarization for browser and Node.js",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./browser": {
+      "types": "./dist/browser/index.d.ts",
+      "import": "./dist/browser/index.js"
+    },
+    "./node": {
+      "types": "./dist/node/index.d.ts",
+      "import": "./dist/node/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "test:quality": "tsx test/quality.test.ts",
+    "lint": "eslint src test examples --max-warnings=0",
+    "format": "prettier --write src test examples scripts docs README.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md CHANGELOG.md",
+    "format:check": "prettier --check src test examples scripts docs README.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md CHANGELOG.md",
+    "test:package": "node scripts/package-smoke.mjs",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "3.8.1"
+  },
+  "peerDependencies": {
+    "onnxruntime-node": "^1.21.0",
+    "onnxruntime-web": "^1.21.0"
+  },
+  "peerDependenciesMeta": {
+    "onnxruntime-node": {
+      "optional": true
+    },
+    "onnxruntime-web": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@types/node": "^22.10.0",
+    "eslint": "^9.39.1",
+    "onnxruntime-node": "1.21.0",
+    "onnxruntime-web": "1.27.0",
+    "prettier": "^3.6.2",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.48.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rovn-m/zyapa-asr-lib.git"
+  },
+  "homepage": "https://github.com/rovn-m/zyapa-asr-lib#readme",
+  "bugs": {
+    "url": "https://github.com/rovn-m/zyapa-asr-lib/issues"
+  },
+  "keywords": [
+    "asr",
+    "speech-to-text",
+    "diarization",
+    "whisper",
+    "pyannote",
+    "titanet",
+    "onnx",
+    "webgpu",
+    "wasm",
+    "privacy"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}
