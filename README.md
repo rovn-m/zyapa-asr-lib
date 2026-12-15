@@ -20,7 +20,7 @@ The package runs transcription and diarization locally in a browser or in Node.j
 
 ## Requirements
 
-- **Node.js `^18.17.0`, `^20.3.0`, or `>=21.0.0`** for the Node adapter (CI covers 18.17.0, 20, and 22).
+- **Node.js 20.10 or newer** for the Node adapter (CI covers 20.10.0, 20, and 22).
 - A modern browser with Web Audio for encoded-audio decoding. WebGPU is optional; WASM is the fallback.
 - One of the optional runtime peers:
   - `onnxruntime-web` for browsers;

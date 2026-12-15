@@ -2,7 +2,7 @@
 
 ## Setup
 
-Requirements: Node.js `^18.17.0`, `^20.3.0`, or `>=21.0.0` for development (CI additionally covers 18.17.0, 20, and 22) and Git.
+Requirements: Node.js 20.10 or newer for development (CI covers 20.10.0, 20, and 22) and Git.
 
 ```bash
 npm ci
