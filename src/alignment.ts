@@ -63,22 +63,13 @@ function wordCount(text: string): number {
  * Assigns speakers to chronological ASR chunks and merges adjacent chunks from the
  * same speaker when their gap is at most `gap` seconds.
  */
-export function mergeAsrDiar(
-  chunks: AsrChunk[],
-  diarization: DiarSegment[],
-  gap = 1,
-): Utterance[] {
+export function mergeAsrDiar(chunks: AsrChunk[], diarization: DiarSegment[], gap = 1): Utterance[] {
   const utterances: Utterance[] = [];
 
   for (const chunk of chunks) {
-    const speaker =
-      chunk.speaker ?? assignSpeaker(chunk, diarization) ?? "SPEAKER_00";
+    const speaker = chunk.speaker ?? assignSpeaker(chunk, diarization) ?? "SPEAKER_00";
     const last = utterances.at(-1);
-    if (
-      last &&
-      last.speaker === speaker &&
-      chunk.start - last.end <= gap
-    ) {
+    if (last && last.speaker === speaker && chunk.start - last.end <= gap) {
       last.end = Math.max(last.end, chunk.end);
       last.text = `${last.text} ${chunk.text}`.trim();
       last.words.push({ t0: chunk.start, t1: chunk.end, w: chunk.text });

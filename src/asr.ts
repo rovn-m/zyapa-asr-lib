@@ -2,12 +2,7 @@ import { pipeline } from "@huggingface/transformers";
 
 import { AudioValidationError } from "./audio.js";
 import { throwIfAborted } from "./errors.js";
-import type {
-  AsrModelSize,
-  Backend,
-  Device,
-  ProcessOptions,
-} from "./options.js";
+import type { AsrModelSize, Backend, Device, ProcessOptions } from "./options.js";
 import type { AsrChunk, AsrResult, PreparedAudio } from "./types.js";
 
 export const MODEL_IDS: Readonly<Record<AsrModelSize, string>> = Object.freeze({
@@ -66,8 +61,9 @@ const defaultPipelineFactory: AsrPipelineFactory = async (modelId, options) => {
 /** Selects WebGPU when available, otherwise WASM, without assuming a browser global. */
 export async function detectDevice(
   preference: Backend,
-  nav: NavigatorLike | undefined =
-    typeof navigator === "undefined" ? undefined : (navigator as NavigatorLike),
+  nav: NavigatorLike | undefined = typeof navigator === "undefined"
+    ? undefined
+    : (navigator as NavigatorLike),
 ): Promise<Device> {
   if (preference === "wasm") return "wasm";
   if (preference === "webgpu") {
@@ -94,10 +90,7 @@ export function pickDtype(size: AsrModelSize, device: Device): string {
 /** Collapses pathological runs of four or more repeated short Whisper tokens. */
 export function deloop(text: string): string {
   return text
-    .replace(
-      /(?<![\p{L}\p{N}_])([\p{L}\p{N}_]{1,6})(?:[\s,]+\1(?![\p{L}\p{N}_])){3,}/giu,
-      "$1",
-    )
+    .replace(/(?<![\p{L}\p{N}_])([\p{L}\p{N}_]{1,6})(?:[\s,]+\1(?![\p{L}\p{N}_])){3,}/giu, "$1")
     .replace(/\s{2,}/g, " ")
     .trim();
 }
@@ -163,8 +156,7 @@ export async function transcribeChunked(
 
     for (const chunk of result.chunks ?? []) {
       const start = (chunk.timestamp?.[0] ?? 0) + sliceStart;
-      const end =
-        (chunk.timestamp?.[1] ?? chunk.timestamp?.[0] ?? 0) + sliceStart;
+      const end = (chunk.timestamp?.[1] ?? chunk.timestamp?.[0] ?? 0) + sliceStart;
       const middle = (start + Math.max(end, start)) / 2;
       if (middle < trustedStart || middle >= trustedEnd) continue;
       const text = deloop((chunk.text ?? "").trim());

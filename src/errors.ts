@@ -11,3 +11,17 @@ export function throwIfAborted(signal?: AbortSignal): void {
     throw new OperationAbortedError(undefined, { cause: signal.reason });
   }
 }
+
+export type PipelineStage = "decode" | "asr" | "diarization" | "align";
+
+export class PipelineStageError extends Error {
+  override readonly name = "PipelineStageError";
+
+  constructor(
+    readonly stage: PipelineStage,
+    message: string,
+    options?: { cause?: unknown },
+  ) {
+    super(`${stage}: ${message}`, options);
+  }
+}

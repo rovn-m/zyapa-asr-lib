@@ -16,10 +16,7 @@ export interface PrepareAudioOptions {
 }
 
 function validateLimit(limitSeconds: number | null | undefined): void {
-  if (
-    limitSeconds != null &&
-    (!Number.isFinite(limitSeconds) || limitSeconds <= 0)
-  ) {
+  if (limitSeconds != null && (!Number.isFinite(limitSeconds) || limitSeconds <= 0)) {
     throw new AudioValidationError("limitSeconds must be finite and greater than zero");
   }
 }
@@ -28,10 +25,7 @@ function validateLimit(limitSeconds: number | null | undefined): void {
  * Validates mono PCM, optionally truncates it, and linearly resamples it to 16 kHz.
  * The input array is never mutated. Already-compatible, untruncated input is reused.
  */
-export function prepareAudio(
-  input: PcmAudio,
-  options: PrepareAudioOptions = {},
-): PreparedAudio {
+export function prepareAudio(input: PcmAudio, options: PrepareAudioOptions = {}): PreparedAudio {
   if (!(input.samples instanceof Float32Array)) {
     throw new AudioValidationError("samples must be a Float32Array containing mono PCM");
   }
@@ -52,18 +46,13 @@ export function prepareAudio(
   const limitSamples =
     options.limitSeconds == null
       ? input.samples.length
-      : Math.min(
-          input.samples.length,
-          Math.floor(options.limitSeconds * input.sampleRate),
-        );
+      : Math.min(input.samples.length, Math.floor(options.limitSeconds * input.sampleRate));
   if (limitSamples === 0) {
     throw new AudioValidationError("limitSeconds removes the entire audio input");
   }
 
   const limited =
-    limitSamples === input.samples.length
-      ? input.samples
-      : input.samples.slice(0, limitSamples);
+    limitSamples === input.samples.length ? input.samples : input.samples.slice(0, limitSamples);
 
   if (input.sampleRate === TARGET_SAMPLE_RATE) {
     return {

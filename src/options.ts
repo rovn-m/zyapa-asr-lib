@@ -51,9 +51,7 @@ function includes<T extends string>(values: readonly T[], value: string): value 
 }
 
 /** Merges partial options with defaults and validates the resulting public contract. */
-export function resolveProcessOptions(
-  options: Partial<ProcessOptions> = {},
-): ProcessOptions {
+export function resolveProcessOptions(options: Partial<ProcessOptions> = {}): ProcessOptions {
   const resolved: ProcessOptions = { ...DEFAULT_PROCESS_OPTIONS, ...options };
 
   if (resolved.numSpeakers !== null) {

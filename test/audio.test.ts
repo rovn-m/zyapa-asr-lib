@@ -50,11 +50,7 @@ test("prepareAudio rejects empty, non-finite and invalid inputs", () => {
     AudioValidationError,
   );
   assert.throws(
-    () =>
-      prepareAudio(
-        { samples: new Float32Array([0]), sampleRate: 16_000 },
-        { limitSeconds: 0 },
-      ),
+    () => prepareAudio({ samples: new Float32Array([0]), sampleRate: 16_000 }, { limitSeconds: 0 }),
     AudioValidationError,
   );
 });
