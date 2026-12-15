@@ -95,9 +95,10 @@ const defaultSegmentationLoader: SegmentationLoader = async (modelId, options) =
       typeof AutoModelForAudioFrameClassification.from_pretrained
     >[1],
   );
-  const processor = await AutoProcessor.from_pretrained(modelId, {
-    ...(options.revision ? { revision: options.revision } : {}),
-  } as Parameters<typeof AutoProcessor.from_pretrained>[1]);
+  const processor = await AutoProcessor.from_pretrained(
+    modelId,
+    options as unknown as Parameters<typeof AutoProcessor.from_pretrained>[1],
+  );
   const disposable = model as unknown as { dispose?: () => void | Promise<void> };
   return {
     model: model as unknown as SegmentationModel["model"],

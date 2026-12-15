@@ -136,17 +136,17 @@ try {
 
 ## Main options
 
-| Option             | Default          | Meaning                                                                   |
-| ------------------ | ---------------- | ------------------------------------------------------------------------- |
-| `language`         | `null`           | Whisper language code; `null` enables auto-detection.                     |
-| `asrModel`         | `large-v3-turbo` | Whisper model size.                                                       |
-| `backend`          | `auto`           | `auto`, `webgpu`, or `wasm`; Node accepts only `auto`/`wasm`.             |
-| `numSpeakers`      | `null`           | Exact speaker count or automatic estimation, capped at 8.                 |
-| `clusterThreshold` | `0.6`            | Average cosine-distance threshold for automatic speaker count.            |
-| `segQuality`       | `auto`           | `fp32` up to 120 s, `fp16` up to 1800 s, then `q8`; or choose explicitly. |
-| `limitSeconds`     | `null`           | Process only the beginning of the recording.                              |
-| `mergeGap`         | `1`              | Maximum pause, in seconds, when joining adjacent utterances.              |
-| `seed`             | `null`           | Unsigned 32-bit k-means seed; `null` uses `Math.random`.                  |
+| Option             | Default          | Meaning                                                                                           |
+| ------------------ | ---------------- | ------------------------------------------------------------------------------------------------- |
+| `language`         | `null`           | Whisper language code; `null` enables auto-detection.                                             |
+| `asrModel`         | `large-v3-turbo` | Whisper model size.                                                                               |
+| `backend`          | `auto`           | `auto`, `webgpu`, or `wasm`; Node accepts only `auto`/`wasm` and maps ASR to Transformers.js CPU. |
+| `numSpeakers`      | `null`           | Exact speaker count or automatic estimation, capped at 8.                                         |
+| `clusterThreshold` | `0.6`            | Average cosine-distance threshold for automatic speaker count.                                    |
+| `segQuality`       | `auto`           | `fp32` up to 120 s, `fp16` up to 1800 s, then `q8`; or choose explicitly.                         |
+| `limitSeconds`     | `null`           | Process only the beginning of the recording.                                                      |
+| `mergeGap`         | `1`              | Maximum pause, in seconds, when joining adjacent utterances.                                      |
+| `seed`             | `null`           | Unsigned 32-bit k-means seed; `null` uses `Math.random`.                                          |
 
 ## Independent stages and low-level hooks
 

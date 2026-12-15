@@ -1,6 +1,6 @@
 export type AsrModelSize = "tiny" | "base" | "small" | "large-v3-turbo";
 export type Backend = "auto" | "webgpu" | "wasm";
-export type Device = Exclude<Backend, "auto">;
+export type Device = "webgpu" | "wasm" | "cpu";
 export type SegQuality = "auto" | "fp32" | "fp16" | "q8";
 
 export interface ProcessOptions {

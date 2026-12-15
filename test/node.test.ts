@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { decodeWavPcm16, NodeDiarizationRuntime, type NodeOrtModule } from "../src/node/index.js";
+import {
+  createNodePipeline,
+  decodeWavPcm16,
+  NodeDiarizationRuntime,
+  type NodeOrtModule,
+} from "../src/node/index.js";
 import type { OrtTensor } from "../src/diarization.js";
 
 function stereoWav(): Uint8Array {
@@ -76,4 +81,52 @@ test("NodeDiarizationRuntime lazily loads and releases an injected ORT session",
   await runtime.dispose();
   assert.equal(loads, 1);
   assert.equal(releases, 1);
+});
+
+test("NodeDiarizationRuntime retries after initialization failure", async () => {
+  let attempts = 0;
+  const ort: NodeOrtModule = {
+    Tensor: FakeTensor,
+    InferenceSession: {
+      create: async () => ({ run: async () => ({}) }),
+    },
+  };
+  const runtime = new NodeDiarizationRuntime({
+    nemoModelPath: "model.onnx",
+    ortLoader: async () => ort,
+    readFile: async () => {
+      attempts++;
+      if (attempts === 1) throw new Error("temporary read failure");
+      return new Uint8Array([1, 2, 3]);
+    },
+  });
+
+  await assert.rejects(() => runtime.getDeps({ device: "wasm" }), /temporary read failure/);
+  await runtime.getDeps({ device: "wasm" });
+  assert.equal(attempts, 2);
+  await runtime.dispose();
+});
+
+test("createNodePipeline maps ASR backend selection to Transformers.js CPU", async () => {
+  const devices: string[] = [];
+  const pipeline = createNodePipeline({
+    nemoModel: new Uint8Array([1]),
+    asr: {
+      pipelineFactory: async (_modelId, options) => {
+        devices.push(options.device);
+        return async (audio: Float32Array) => ({
+          text: "node",
+          chunks: [{ text: "node", timestamp: [0, audio.length / 16_000] }],
+        });
+      },
+    },
+  });
+
+  const result = await pipeline.transcribe(
+    { samples: new Float32Array(16_000), sampleRate: 16_000 },
+    { language: "en" },
+  );
+  assert.equal(result.text, "node");
+  assert.deepEqual(devices, ["cpu"]);
+  await pipeline.dispose();
 });

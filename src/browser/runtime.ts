@@ -1,6 +1,7 @@
 import type { ProgressInfo } from "../asr.js";
 import type { DiarDeps, OrtTensorConstructor, ReleasableOrtSession } from "../diarization.js";
 import { throwIfAborted } from "../errors.js";
+import type { Device } from "../options.js";
 import type { DiarizationRuntime, DiarizationRuntimeContext } from "../pipeline.js";
 
 export interface BrowserOrtModule {
@@ -43,7 +44,7 @@ export class BrowserDiarizationRuntime implements DiarizationRuntime {
   private ortPromise: Promise<BrowserOrtModule> | null = null;
   private modelPromise: Promise<ArrayBuffer> | null = null;
   private cached: {
-    device: "webgpu" | "wasm";
+    device: Device;
     deps: DiarDeps;
     session: ReleasableOrtSession;
   } | null = null;
@@ -55,14 +56,32 @@ export class BrowserDiarizationRuntime implements DiarizationRuntime {
 
   private getOrt(): Promise<BrowserOrtModule> {
     if (!this.ortPromise) {
-      this.ortPromise = this.ortLoader().then((ort) => {
+      const pending = this.ortLoader().then((ort) => {
         if (this.config.ortWasmBaseUrl && ort.env) {
           ort.env.wasm.wasmPaths = String(this.config.ortWasmBaseUrl);
         }
         return ort;
       });
+      this.ortPromise = pending;
+      void pending.catch(() => {
+        if (this.ortPromise === pending) this.ortPromise = null;
+      });
     }
     return this.ortPromise;
+  }
+
+  private getModel(
+    signal?: AbortSignal,
+    onProgress?: (progress: ProgressInfo) => void,
+  ): Promise<ArrayBuffer> {
+    if (!this.modelPromise) {
+      const pending = this.fetchModel(signal, onProgress);
+      this.modelPromise = pending;
+      void pending.catch(() => {
+        if (this.modelPromise === pending) this.modelPromise = null;
+      });
+    }
+    return this.modelPromise;
   }
 
   private async fetchModel(
@@ -74,7 +93,7 @@ export class BrowserDiarizationRuntime implements DiarizationRuntime {
       return copyArrayBuffer(source);
     }
     const url = String(source);
-    const fetcher = this.config.fetcher ?? globalThis.fetch;
+    const fetcher = this.config.fetcher ?? globalThis.fetch?.bind(globalThis);
     if (!fetcher) throw new Error("fetch is unavailable; provide nemoModelUrl as a buffer");
     const response = await fetcher(url, { signal });
     if (!response.ok) {
@@ -123,10 +142,10 @@ export class BrowserDiarizationRuntime implements DiarizationRuntime {
       this.cached = null;
     }
 
-    if (!this.modelPromise) {
-      this.modelPromise = this.fetchModel(context.signal, context.onProgress);
-    }
-    const [ort, model] = await Promise.all([this.getOrt(), this.modelPromise]);
+    const [ort, model] = await Promise.all([
+      this.getOrt(),
+      this.getModel(context.signal, context.onProgress),
+    ]);
     throwIfAborted(context.signal);
     const session = await ort.InferenceSession.create(model, {
       executionProviders: context.device === "webgpu" ? ["webgpu", "wasm"] : ["wasm"],

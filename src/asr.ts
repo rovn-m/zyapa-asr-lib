@@ -82,7 +82,7 @@ export async function detectDevice(
 }
 
 export function pickDtype(size: AsrModelSize, device: Device): string {
-  if (device === "wasm") return "q8";
+  if (device !== "webgpu") return "q8";
   if (size === "large-v3-turbo") return "fp16";
   return "fp32";
 }
@@ -231,7 +231,10 @@ export class AsrEngine {
       ...(this.config.revision ? { revision: this.config.revision } : {}),
       progress_callback: onProgress,
     });
-    throwIfAborted(signal);
+    if (signal?.aborted) {
+      await pipe.dispose?.();
+      throwIfAborted(signal);
+    }
     this.cached = { key, pipe };
     return pipe;
   }

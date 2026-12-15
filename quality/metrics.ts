@@ -122,7 +122,7 @@ export function computeDER(
     if (!scored[index]) continue;
     const mapped = new Set<string>();
     for (const speaker of hypFrames[index]) {
-      if (mapping[speaker]) mapped.add(mapping[speaker]);
+      mapped.add(mapping[speaker] ?? `__unmapped_${speaker}`);
     }
     const referenceCount = refFrames[index].size;
     const hypothesisCount = mapped.size;

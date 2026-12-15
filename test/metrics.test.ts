@@ -24,3 +24,16 @@ test("DER maps arbitrary speaker labels and detects missed speech", () => {
   );
   assert.equal(computeDER(reference, [], { collar: 0 }).der, 1);
 });
+
+test("DER counts unmatched speakers as false alarms", () => {
+  const result = computeDER(
+    [{ start: 0, end: 1, speaker: "expected" }],
+    [
+      { start: 0, end: 1, speaker: "expected" },
+      { start: 1, end: 2, speaker: "unexpected" },
+    ],
+    { collar: 0 },
+  );
+  assert.equal(result.falseAlarm, 1);
+  assert.equal(result.der, 1);
+});

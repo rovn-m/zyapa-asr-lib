@@ -13,6 +13,7 @@ import {
 
 test("pickDtype and deloop preserve the extracted ASR policies", () => {
   assert.equal(pickDtype("tiny", "wasm"), "q8");
+  assert.equal(pickDtype("tiny", "cpu"), "q8");
   assert.equal(pickDtype("large-v3-turbo", "webgpu"), "fp16");
   assert.equal(pickDtype("small", "webgpu"), "fp32");
   assert.equal(deloop("  и, и и и   да  "), "и да");
@@ -116,4 +117,25 @@ test("AsrEngine caches per instance and disposes a replaced model", async () => 
   assert.equal(loads.length, 2);
   assert.equal(disposals.length, 2);
   await assert.rejects(() => engine.getPipeline("tiny", "wasm"), /disposed/);
+});
+
+test("AsrEngine disposes a newly loaded model when cancellation races loading", async () => {
+  const controller = new AbortController();
+  let disposed = false;
+  const engine = new AsrEngine({
+    pipelineFactory: async () => {
+      controller.abort();
+      const pipe = (async () => ({ text: "", chunks: [] })) as WhisperPipe;
+      pipe.dispose = async () => {
+        disposed = true;
+      };
+      return pipe;
+    },
+  });
+
+  await assert.rejects(() => engine.getPipeline("tiny", "wasm", undefined, controller.signal), {
+    name: "AbortError",
+  });
+  assert.equal(disposed, true);
+  await engine.dispose();
 });

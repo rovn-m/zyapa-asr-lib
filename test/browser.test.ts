@@ -116,3 +116,27 @@ test("BrowserPipeline accepts PCM without requiring browser globals", async () =
   assert.equal(result.utterances[0].text, "browser");
   await pipeline.dispose();
 });
+
+test("BrowserDiarizationRuntime retries a failed model download", async () => {
+  let attempts = 0;
+  const ort: BrowserOrtModule = {
+    Tensor: FakeTensor,
+    InferenceSession: {
+      create: async () => ({ run: async () => ({}) }),
+    },
+  };
+  const runtime = new BrowserDiarizationRuntime({
+    nemoModelUrl: "https://example.test/nemo.onnx",
+    fetcher: async () => {
+      attempts++;
+      if (attempts === 1) return new Response("failed", { status: 500 });
+      return new Response(new Uint8Array([1, 2, 3]), { status: 200 });
+    },
+    ortLoader: async () => ort,
+  });
+
+  await assert.rejects(() => runtime.getDeps({ device: "wasm" }), /HTTP 500/);
+  await runtime.getDeps({ device: "wasm" });
+  assert.equal(attempts, 2);
+  await runtime.dispose();
+});

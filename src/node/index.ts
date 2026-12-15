@@ -18,7 +18,7 @@ export function createNodePipeline(config: NodePipelineConfig): Pipeline {
       if (preference === "webgpu") {
         throw new Error("WebGPU is not supported by the onnxruntime-node adapter");
       }
-      return "wasm";
+      return "cpu";
     },
   });
 }

@@ -64,7 +64,13 @@ export class NodeDiarizationRuntime implements DiarizationRuntime {
       throw new Error("WebGPU is not supported by the onnxruntime-node adapter");
     }
     throwIfAborted(context.signal);
-    this.depsPromise ??= this.initialize();
+    if (!this.depsPromise) {
+      const pending = this.initialize();
+      this.depsPromise = pending;
+      void pending.catch(() => {
+        if (this.depsPromise === pending) this.depsPromise = null;
+      });
+    }
     return this.depsPromise;
   }
 
