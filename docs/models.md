@@ -8,14 +8,14 @@ Metadata and links below were checked on 2026-12-15. Pin immutable revisions for
 
 Default ONNX model IDs and immutable revisions (exported as `MODEL_IDS` and `MODEL_REVISIONS`):
 
-| Size             | Transformers.js model ID                | Default revision                              | Upstream license metadata                                                                                 |
-| ---------------- | --------------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `tiny`           | `onnx-community/whisper-tiny`           | `ff4177021cc41f7db950912b73ea4fdf7d01d8e7`    | [OpenAI tiny](https://huggingface.co/openai/whisper-tiny): Apache-2.0                                     |
-| `base`           | `onnx-community/whisper-base`           | `27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c`    | [OpenAI base](https://huggingface.co/openai/whisper-base): Apache-2.0; ONNX card also declares Apache-2.0 |
-| `small`          | `onnx-community/whisper-small`          | `36050c46d777d46dc4b5f43f6d90574fc38f8732`    | [OpenAI small](https://huggingface.co/openai/whisper-small): Apache-2.0                                   |
-| `large-v3-turbo` | `onnx-community/whisper-large-v3-turbo` | `360ebcde2559d60bb474678be3c1de9ef347d01d8e7` | [OpenAI large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo): MIT                        |
+| Size             | Transformers.js model ID                | Default revision                           | Upstream license metadata                                                                                 |
+| ---------------- | --------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `tiny`           | `onnx-community/whisper-tiny`           | `ff4177021cc41f7db950912b73ea4fdf7d01d8e7` | [OpenAI tiny](https://huggingface.co/openai/whisper-tiny): Apache-2.0                                     |
+| `base`           | `onnx-community/whisper-base`           | `27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c` | [OpenAI base](https://huggingface.co/openai/whisper-base): Apache-2.0; ONNX card also declares Apache-2.0 |
+| `small`          | `onnx-community/whisper-small`          | `36050c46d777d46dc4b5f43f6d90574fc38f8732` | [OpenAI small](https://huggingface.co/openai/whisper-small): Apache-2.0                                   |
+| `large-v3-turbo` | `onnx-community/whisper-large-v3-turbo` | `2f3ff544dec10f61ab7bcc7ba538766300ab5f91` | [OpenAI large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo): MIT                        |
 
-Some ONNX conversion repositories do not declare license metadata even when the upstream model does. This table is not a grant of rights to the conversions; use the linked ONNX model cards to review their contents and terms.
+Some ONNX conversion repositories do not declare license metadata even when the upstream model does. This table is not a grant of rights to the conversions; use the linked ONNX model cards to review their contents and terms. `large-v3-turbo` is pinned to the latest revision with a verified complete configuration; the newer `360ebcde…` revision returned 404 for `config.json` during release verification.
 
 Custom IDs and revisions are configured per `AsrEngine`:
 
@@ -128,7 +128,7 @@ No ORT WASM binary is vendored. Install the peer matching your runtime:
 
 ```bash
 npm install onnxruntime-web  # browser
-npm install onnxruntime-node # Node
+npm install onnxruntime-node@1.30.0 # Node, aligned with Transformers.js 4.3.2
 ```
 
 By default, `onnxruntime-web` uses its own asset resolution. For self-hosting, deploy the WASM files from the **same installed ONNX Runtime version** and set:

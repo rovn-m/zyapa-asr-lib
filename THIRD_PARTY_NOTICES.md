@@ -4,11 +4,11 @@ The library source and npm tarball do not vendor third-party binaries, model wei
 
 ## Runtime dependencies
 
-| Project | Role | License declared by the inspected package |
-| --- | --- | --- |
-| [Transformers.js](https://github.com/huggingface/transformers.js) (`@huggingface/transformers@4.3.2`) | Whisper and pyannote inference/model loading | Apache-2.0 |
-| [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (`onnxruntime-web`) | Browser NeMo inference | MIT |
-| [ONNX Runtime Node](https://github.com/microsoft/onnxruntime) (`onnxruntime-node`) | Node NeMo inference | MIT |
+| Project                                                                                               | Role                                         | License declared by the inspected package |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------- | ----------------------------------------- |
+| [Transformers.js](https://github.com/huggingface/transformers.js) (`@huggingface/transformers@4.3.2`) | Whisper and pyannote inference/model loading | Apache-2.0                                |
+| [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (`onnxruntime-web`)                      | Browser NeMo inference                       | MIT                                       |
+| [ONNX Runtime Node](https://github.com/microsoft/onnxruntime) (`onnxruntime-node@1.30.0`)             | Node NeMo inference                          | MIT                                       |
 
 When installing or bundling dependencies, review the complete dependency tree and preserve all license texts and notices required by the selected artifact. Development-only dependencies are not part of the runtime package contract.
 

@@ -10,7 +10,7 @@
 
 ```bash
 npm install github:rovn-m/zyapa-asr-lib#v0.1.0 onnxruntime-web  # браузер
-npm install github:rovn-m/zyapa-asr-lib#v0.1.0 onnxruntime-node # Node.js
+npm install github:rovn-m/zyapa-asr-lib#v0.1.0 onnxruntime-node@1.30.0 # Node.js
 ```
 
 ## Браузер

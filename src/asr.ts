@@ -16,7 +16,7 @@ export const MODEL_REVISIONS: Readonly<Record<AsrModelSize, string>> = Object.fr
   tiny: "ff4177021cc41f7db950912b73ea4fdf7d01d8e7",
   base: "27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c",
   small: "36050c46d777d46dc4b5f43f6d90574fc38f8732",
-  "large-v3-turbo": "360ebcde2559d60bb474678be3c1de9ef347d01d8e7",
+  "large-v3-turbo": "2f3ff544dec10f61ab7bcc7ba538766300ab5f91",
 });
 
 export interface NavigatorLike {

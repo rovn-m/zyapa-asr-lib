@@ -38,14 +38,14 @@ Until the npm registry release, install the tagged GitHub artifact:
 npm install github:rovn-m/zyapa-asr-lib#v0.1.0 onnxruntime-web
 
 # Node.js
-npm install github:rovn-m/zyapa-asr-lib#v0.1.0 onnxruntime-node
+npm install github:rovn-m/zyapa-asr-lib#v0.1.0 onnxruntime-node@1.30.0
 ```
 
 After the npm release, the package name will be:
 
 ```bash
 npm install @zil-digital/zyapa-asr onnxruntime-web   # browser
-npm install @zil-digital/zyapa-asr onnxruntime-node  # Node.js
+npm install @zil-digital/zyapa-asr onnxruntime-node@1.30.0  # Node.js
 ```
 
 ## Browser quickstart
