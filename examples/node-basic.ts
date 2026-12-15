@@ -1,3 +1,4 @@
+import { NEMO_TITANET_LARGE_SHA256 } from "@zil-digital/zyapa-asr";
 import { createNodePipeline, readWavFile } from "@zil-digital/zyapa-asr/node";
 
 async function main() {
@@ -9,7 +10,10 @@ async function main() {
     );
   }
 
-  const pipeline = createNodePipeline({ nemoModelPath });
+  const pipeline = createNodePipeline({
+    nemoModelPath,
+    nemoModelSha256: process.env.ZYAPA_NEMO_SHA256 ?? NEMO_TITANET_LARGE_SHA256,
+  });
   try {
     const audio = await readWavFile(wavPath);
     const result = await pipeline.process(audio, {

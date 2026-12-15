@@ -96,7 +96,7 @@ Live-only channel union types, `ME`, capture, VAD, ring buffers, OPFS, and hallu
 1. **Instance ownership:** model caches belong to `AsrEngine`, `DiarizationEngine`, and runtime instances, not module globals.
 2. **No global HF policy:** `env.allowLocalModels = false` is not set. Configure local/remote behavior with engine options.
 3. **Explicit NeMo location:** replace hardcoded `/models/nemo_titanet_large.onnx` with `nemoModelUrl` or `nemoModelPath`.
-4. **Explicit ORT version:** install `onnxruntime-web` and serve WASM from that same version. Do not retain an unversioned vendored WASM blob.
+4. **Explicit ORT version:** install `onnxruntime-node@1.30.0` (aligned with Transformers.js 4.3.2) and a compatible `onnxruntime-web`; serve WASM from the same web version. Do not retain an unversioned vendored WASM blob or mix native ORT versions in one Node process.
 5. **Cancellation:** pass an `AbortSignal`; `dispose()` aborts active work and releases resources.
 6. **One operation per instance:** use separate instances for separate recordings.
 7. **Determinism:** set `seed` for reproducible clustering. `seed: null` retains unseeded `Math.random` behavior.

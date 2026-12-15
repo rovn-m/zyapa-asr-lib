@@ -12,6 +12,13 @@ export const MODEL_IDS: Readonly<Record<AsrModelSize, string>> = Object.freeze({
   "large-v3-turbo": "onnx-community/whisper-large-v3-turbo",
 });
 
+export const MODEL_REVISIONS: Readonly<Record<AsrModelSize, string>> = Object.freeze({
+  tiny: "ff4177021cc41f7db950912b73ea4fdf7d01d8e7",
+  base: "27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c",
+  small: "36050c46d777d46dc4b5f43f6d90574fc38f8732",
+  "large-v3-turbo": "360ebcde2559d60bb474678be3c1de9ef347d01d8e7",
+});
+
 export interface NavigatorLike {
   gpu?: { requestAdapter(): Promise<unknown> };
 }
@@ -26,7 +33,7 @@ export interface ProgressInfo {
 
 export interface WhisperOutput {
   text: string;
-  chunks?: { text: string; timestamp: [number, number | null] }[];
+  chunks?: { text: string; timestamp: [number | null, number | null] }[];
 }
 
 export type WhisperPipe = ((
@@ -155,8 +162,11 @@ export async function transcribeChunked(
     throwIfAborted(options.signal);
 
     for (const chunk of result.chunks ?? []) {
-      const start = (chunk.timestamp?.[0] ?? 0) + sliceStart;
-      const end = (chunk.timestamp?.[1] ?? chunk.timestamp?.[0] ?? 0) + sliceStart;
+      const relativeStart = chunk.timestamp?.[0];
+      if (relativeStart == null || !Number.isFinite(relativeStart)) continue;
+      const relativeEnd = chunk.timestamp?.[1];
+      const start = relativeStart + sliceStart;
+      const end = relativeEnd == null ? sliceEnd : relativeEnd + sliceStart;
       const middle = (start + Math.max(end, start)) / 2;
       if (middle < trustedStart || middle >= trustedEnd) continue;
       const text = deloop((chunk.text ?? "").trim());
@@ -194,7 +204,9 @@ export class AsrEngine {
   private readonly pipelineFactory: AsrPipelineFactory;
   private readonly deviceDetector: DeviceDetector;
   private cached: { key: string; pipe: WhisperPipe } | null = null;
+  private loading: { key: string; promise: Promise<WhisperPipe> } | null = null;
   private disposed = false;
+  private disposePromise: Promise<void> | null = null;
 
   constructor(private readonly config: AsrEngineConfig = {}) {
     this.modelIds = { ...MODEL_IDS, ...config.modelIds };
@@ -216,27 +228,50 @@ export class AsrEngine {
     throwIfAborted(signal);
     const dtype = pickDtype(size, device);
     const modelId = this.modelIds[size];
-    const key = `${modelId}|${this.config.revision ?? ""}|${device}|${dtype}`;
+    const revision =
+      this.config.revision ?? (modelId === MODEL_IDS[size] ? MODEL_REVISIONS[size] : "main");
+    const key = `${modelId}|${revision}|${device}|${dtype}`;
     if (this.cached?.key === key) return this.cached.pipe;
-
-    if (this.cached) {
-      await this.cached.pipe.dispose?.();
-      this.cached = null;
-    }
-
-    const pipe = await this.pipelineFactory(modelId, {
-      ...this.config.pipelineOptions,
-      device,
-      dtype,
-      ...(this.config.revision ? { revision: this.config.revision } : {}),
-      progress_callback: onProgress,
-    });
-    if (signal?.aborted) {
-      await pipe.dispose?.();
+    if (this.loading) {
+      if (this.loading.key !== key)
+        throw new Error("another ASR model load is already in progress");
+      const pipe = await this.loading.promise;
       throwIfAborted(signal);
+      return pipe;
     }
-    this.cached = { key, pipe };
-    return pipe;
+
+    const pending = (async () => {
+      if (this.cached) {
+        const previous = this.cached;
+        this.cached = null;
+        await previous.pipe.dispose?.();
+      }
+      this.assertUsable();
+      throwIfAborted(signal);
+      const pipe = await this.pipelineFactory(modelId, {
+        ...this.config.pipelineOptions,
+        device,
+        dtype,
+        ...(revision ? { revision } : {}),
+        progress_callback: onProgress,
+      });
+      if (this.disposed) {
+        await pipe.dispose?.();
+        throw new Error("ASR engine is disposed");
+      }
+      if (signal?.aborted) {
+        await pipe.dispose?.();
+        throwIfAborted(signal);
+      }
+      this.cached = { key, pipe };
+      return pipe;
+    })();
+    this.loading = { key, promise: pending };
+    try {
+      return await pending;
+    } finally {
+      if (this.loading?.promise === pending) this.loading = null;
+    }
   }
 
   async transcribe(
@@ -273,10 +308,15 @@ export class AsrEngine {
   }
 
   async dispose(): Promise<void> {
-    if (this.disposed) return;
+    if (this.disposePromise) return this.disposePromise;
     this.disposed = true;
-    const pipe = this.cached?.pipe;
-    this.cached = null;
-    await pipe?.dispose?.();
+    this.disposePromise = (async () => {
+      const pending = this.loading?.promise;
+      if (pending) await pending.catch(() => undefined);
+      const pipe = this.cached?.pipe;
+      this.cached = null;
+      await pipe?.dispose?.();
+    })();
+    return this.disposePromise;
   }
 }

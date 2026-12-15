@@ -31,20 +31,23 @@ export ZYAPA_NEMO_MODEL=/private/models/nemo_en_titanet_large.onnx
 npm run test:quality
 ```
 
-The runner downloads Whisper and pyannote through Transformers.js unless they are cached. It prints JSON containing DER components, WER components, duration, and estimated/reference speaker counts.
+The runner downloads Whisper and pyannote through Transformers.js unless they are cached. It prints JSON containing DER components, WER components, duration, estimated/reference speaker counts, fixture paths, model revisions, the NeMo SHA-256, and runtime versions.
 
 Optional settings:
 
-| Variable                      | Default          | Purpose                                               |
-| ----------------------------- | ---------------- | ----------------------------------------------------- |
-| `ZYAPA_QUALITY_LANGUAGE`      | `ru`             | ASR language; set an empty string for auto-detection. |
-| `ZYAPA_QUALITY_MODEL`         | `large-v3-turbo` | Whisper model size.                                   |
-| `ZYAPA_QUALITY_NUM_SPEAKERS`  | auto             | Positive integer for a known speaker count.           |
-| `ZYAPA_QUALITY_SEED`          | `42`             | Reproducible clustering seed.                         |
-| `ZYAPA_QUALITY_SEG_QUALITY`   | `auto`           | `auto`, `fp32`, `fp16`, or `q8`.                      |
-| `ZYAPA_QUALITY_LIMIT_SECONDS` | full input       | Evaluate only the beginning.                          |
-| `ZYAPA_QUALITY_DER_MAX`       | unset            | Fail when DER exceeds this threshold.                 |
-| `ZYAPA_QUALITY_WER_MAX`       | unset            | Fail when WER exceeds this threshold.                 |
+| Variable                              | Default              | Purpose                                                   |
+| ------------------------------------- | -------------------- | --------------------------------------------------------- |
+| `ZYAPA_QUALITY_LANGUAGE`              | `ru`                 | ASR language; set an empty string for auto-detection.     |
+| `ZYAPA_QUALITY_MODEL`                 | `large-v3-turbo`     | Whisper model size.                                       |
+| `ZYAPA_QUALITY_NUM_SPEAKERS`          | auto                 | Positive integer for a known speaker count.               |
+| `ZYAPA_QUALITY_SEED`                  | `42`                 | Reproducible clustering seed.                             |
+| `ZYAPA_QUALITY_ASR_REVISION`          | Pinned per-model SHA | Override the Whisper revision.                            |
+| `ZYAPA_QUALITY_SEGMENTATION_REVISION` | Pinned pyannote SHA  | Override the segmentation revision.                       |
+| `ZYAPA_NEMO_SHA256`                   | Known TitaNet SHA    | Verify the exact NeMo bytes; override for a custom model. |
+| `ZYAPA_QUALITY_SEG_QUALITY`           | `auto`               | `auto`, `fp32`, `fp16`, or `q8`.                          |
+| `ZYAPA_QUALITY_LIMIT_SECONDS`         | full input           | Evaluate only the beginning.                              |
+| `ZYAPA_QUALITY_DER_MAX`               | unset                | Fail when DER exceeds this threshold.                     |
+| `ZYAPA_QUALITY_WER_MAX`               | unset                | Fail when WER exceeds this threshold.                     |
 
 Example with explicit thresholds:
 

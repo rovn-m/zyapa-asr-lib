@@ -3,6 +3,9 @@ import { readFile } from "node:fs/promises";
 import { createNodePipeline, readWavFile } from "../src/node/index.js";
 import type { TranscriptionResult } from "../src/types.js";
 import type { AsrModelSize, SegQuality } from "../src/options.js";
+import { MODEL_REVISIONS } from "../src/asr.js";
+import { DEFAULT_SEGMENTATION_REVISION } from "../src/diarization.js";
+import { NEMO_TITANET_LARGE_SHA256 } from "../src/models.js";
 import type { MetricSegment } from "./metrics.js";
 import { computeDER } from "./metrics.js";
 import { wer } from "./wer.js";
@@ -33,6 +36,13 @@ function optionalInteger(name: string): number | undefined {
   return value;
 }
 
+async function dependencyVersion(name: string): Promise<string> {
+  const manifest = JSON.parse(
+    await readFile(new URL(`../node_modules/${name}/package.json`, import.meta.url), "utf8"),
+  ) as { version: string };
+  return manifest.version;
+}
+
 async function main() {
   const wavPath = required("ZYAPA_QUALITY_WAV");
   const goldPath = required("ZYAPA_QUALITY_GOLD");
@@ -45,6 +55,10 @@ async function main() {
   const numSpeakers = optionalInteger("ZYAPA_QUALITY_NUM_SPEAKERS") ?? null;
   if (numSpeakers === 0) throw new Error("ZYAPA_QUALITY_NUM_SPEAKERS must be positive");
   const seed = optionalInteger("ZYAPA_QUALITY_SEED") ?? 42;
+  const asrRevision = process.env.ZYAPA_QUALITY_ASR_REVISION ?? MODEL_REVISIONS[model];
+  const segmentationRevision =
+    process.env.ZYAPA_QUALITY_SEGMENTATION_REVISION ?? DEFAULT_SEGMENTATION_REVISION;
+  const nemoSha256 = process.env.ZYAPA_NEMO_SHA256 ?? NEMO_TITANET_LARGE_SHA256;
 
   const parsed = JSON.parse(await readFile(goldPath, "utf8")) as {
     segments?: GoldSegment[];
@@ -53,7 +67,14 @@ async function main() {
 
   const [audio, pipeline] = await Promise.all([
     readWavFile(wavPath),
-    Promise.resolve(createNodePipeline({ nemoModelPath })),
+    Promise.resolve(
+      createNodePipeline({
+        nemoModelPath,
+        nemoModelSha256: nemoSha256,
+        asr: { revision: asrRevision },
+        diarization: { revision: segmentationRevision },
+      }),
+    ),
   ]);
   let result: TranscriptionResult;
   try {
@@ -86,6 +107,14 @@ async function main() {
     der,
     wer: wordError,
     settings: { model, language, numSpeakers, seed, segQuality, limitSeconds },
+    revisions: {
+      asr: asrRevision,
+      segmentation: segmentationRevision,
+      nemoSha256,
+      transformers: await dependencyVersion("@huggingface/transformers"),
+      onnxruntimeNode: await dependencyVersion("onnxruntime-node"),
+    },
+    fixture: { wavPath, goldPath, nemoModelPath },
   } satisfies Record<string, unknown>;
   console.log(JSON.stringify(output, null, 2));
 

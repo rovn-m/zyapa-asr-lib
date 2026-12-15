@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   AsrEngine,
+  MODEL_REVISIONS,
   deloop,
   detectDevice,
   pickDtype,
@@ -138,4 +139,63 @@ test("AsrEngine disposes a newly loaded model when cancellation races loading", 
   });
   assert.equal(disposed, true);
   await engine.dispose();
+});
+
+test("transcribeChunked uses slice end for an open-ended final chunk and skips unknown starts", async () => {
+  const pipe = (async () => ({
+    text: "final unknown",
+    chunks: [
+      { text: "final", timestamp: [2, null] },
+      { text: "unknown", timestamp: [null, null] },
+    ],
+  })) as WhisperPipe;
+
+  const chunks = await transcribeChunked(pipe, new Float32Array(100), 10, null);
+  assert.deepEqual(chunks, [{ start: 2, end: 10, text: "final" }]);
+});
+
+test("AsrEngine dispose waits for pending load and releases the late pipeline", async () => {
+  let finishLoad!: (pipe: WhisperPipe) => void;
+  let disposed = false;
+  const pipe = (async () => ({ text: "", chunks: [] })) as WhisperPipe;
+  pipe.dispose = async () => {
+    disposed = true;
+  };
+  const engine = new AsrEngine({
+    pipelineFactory: () =>
+      new Promise((resolve) => {
+        finishLoad = resolve;
+      }),
+  });
+
+  const loading = engine.getPipeline("tiny", "wasm");
+  const disposing = engine.dispose();
+  finishLoad(pipe);
+  await assert.rejects(() => loading, /disposed/);
+  await disposing;
+  assert.equal(disposed, true);
+});
+
+test("AsrEngine pins default models but uses main for custom model IDs", async () => {
+  const revisions: string[] = [];
+  const engine = new AsrEngine({
+    pipelineFactory: async (_modelId, options) => {
+      revisions.push(options.revision as string);
+      return async () => ({ text: "", chunks: [] });
+    },
+  });
+  await engine.getPipeline("tiny", "wasm");
+  await engine.dispose();
+
+  const custom = new AsrEngine({
+    modelIds: { tiny: "example/custom-whisper" },
+    pipelineFactory: async (_modelId, options) => {
+      revisions.push(options.revision as string);
+      return async () => ({ text: "", chunks: [] });
+    },
+  });
+  await custom.getPipeline("tiny", "wasm");
+  await custom.dispose();
+
+  assert.deepEqual(revisions, [MODEL_REVISIONS.tiny, "main"]);
 });

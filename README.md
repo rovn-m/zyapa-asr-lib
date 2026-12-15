@@ -20,7 +20,7 @@ The package runs transcription and diarization locally in a browser or in Node.j
 
 ## Requirements
 
-- **Node.js 18 or newer** for the Node adapter (CI covers Node 20 and 22).
+- **Node.js `^18.17.0`, `^20.3.0`, or `>=21.0.0`** for the Node adapter (CI covers 18.17.0, 20, and 22).
 - A modern browser with Web Audio for encoded-audio decoding. WebGPU is optional; WASM is the fallback.
 - One of the optional runtime peers:
   - `onnxruntime-web` for browsers;
@@ -53,10 +53,12 @@ npm install @zil-digital/zyapa-asr onnxruntime-node  # Node.js
 Serve the NeMo ONNX model from your application or use a CORS-enabled model URL. See [Models and assets](docs/models.md) for a known artifact, checksum, licensing, and self-hosting instructions.
 
 ```ts
+import { NEMO_TITANET_LARGE_SHA256 } from "@zil-digital/zyapa-asr";
 import { createBrowserPipeline } from "@zil-digital/zyapa-asr/browser";
 
 const pipeline = createBrowserPipeline({
   nemoModelUrl: "/models/nemo_en_titanet_large.onnx",
+  nemoModelSha256: NEMO_TITANET_LARGE_SHA256,
   // Optional when self-hosting ONNX Runtime Web assets:
   // ortWasmBaseUrl: "/ort/",
 });
@@ -91,10 +93,12 @@ The Node adapter accepts PCM. A small PCM16 WAV reader is included; MP3 and othe
 
 ```ts
 import { fileURLToPath } from "node:url";
+import { NEMO_TITANET_LARGE_SHA256 } from "@zil-digital/zyapa-asr";
 import { createNodePipeline, readWavFile } from "@zil-digital/zyapa-asr/node";
 
 const pipeline = createNodePipeline({
   nemoModelPath: fileURLToPath(new URL("./models/nemo_en_titanet_large.onnx", import.meta.url)),
+  nemoModelSha256: NEMO_TITANET_LARGE_SHA256,
 });
 
 try {

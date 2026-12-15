@@ -1,5 +1,7 @@
 import type { DiarDeps, OrtTensorConstructor, ReleasableOrtSession } from "../diarization.js";
 import { throwIfAborted } from "../errors.js";
+import { verifyModelIntegrity } from "../model-integrity.js";
+import { DEFAULT_NEMO_MODEL_MAX_BYTES } from "../models.js";
 import type { DiarizationRuntime, DiarizationRuntimeContext } from "../pipeline.js";
 
 export interface NodeOrtModule {
@@ -15,6 +17,8 @@ export interface NodeOrtModule {
 export interface NodeDiarizationRuntimeConfig {
   nemoModelPath?: string;
   nemoModel?: ArrayBuffer | Uint8Array;
+  nemoModelSha256?: string;
+  nemoModelMaxBytes?: number;
   ortLoader?: () => Promise<NodeOrtModule>;
   readFile?: (path: string) => Promise<Uint8Array>;
 }
@@ -29,6 +33,7 @@ export class NodeDiarizationRuntime implements DiarizationRuntime {
   private depsPromise: Promise<DiarDeps> | null = null;
   private session: ReleasableOrtSession | null = null;
   private disposed = false;
+  private disposePromise: Promise<void> | null = null;
 
   constructor(private readonly config: NodeDiarizationRuntimeConfig) {
     if (Boolean(config.nemoModelPath) === Boolean(config.nemoModel)) {
@@ -51,9 +56,17 @@ export class NodeDiarizationRuntime implements DiarizationRuntime {
         : this.readFile(this.config.nemoModelPath as string),
     ]);
     const bytes = model instanceof Uint8Array ? model : new Uint8Array(model);
+    await verifyModelIntegrity(bytes, {
+      maxBytes: this.config.nemoModelMaxBytes ?? DEFAULT_NEMO_MODEL_MAX_BYTES,
+      sha256: this.config.nemoModelSha256,
+    });
     const session = await ort.InferenceSession.create(bytes, {
       graphOptimizationLevel: "all",
     });
+    if (this.disposed) {
+      await session.release?.();
+      throw new Error("node diarization runtime is disposed");
+    }
     this.session = session;
     return { Tensor: ort.Tensor, nemoSession: session };
   }
@@ -71,14 +84,21 @@ export class NodeDiarizationRuntime implements DiarizationRuntime {
         if (this.depsPromise === pending) this.depsPromise = null;
       });
     }
-    return this.depsPromise;
+    const deps = await this.depsPromise;
+    throwIfAborted(context.signal);
+    return deps;
   }
 
   async dispose(): Promise<void> {
-    if (this.disposed) return;
+    if (this.disposePromise) return this.disposePromise;
     this.disposed = true;
-    this.depsPromise = null;
-    await this.session?.release?.();
-    this.session = null;
+    this.disposePromise = (async () => {
+      const pending = this.depsPromise;
+      if (pending) await pending.catch(() => undefined);
+      this.depsPromise = null;
+      await this.session?.release?.();
+      this.session = null;
+    })();
+    return this.disposePromise;
   }
 }

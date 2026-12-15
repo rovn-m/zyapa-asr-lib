@@ -140,3 +140,91 @@ test("BrowserDiarizationRuntime retries a failed model download", async () => {
   assert.equal(attempts, 2);
   await runtime.dispose();
 });
+
+test("BrowserDiarizationRuntime dispose releases a session created during disposal", async () => {
+  let finishCreate!: () => void;
+  let markCreateStarted!: () => void;
+  const createStarted = new Promise<void>((resolve) => {
+    markCreateStarted = resolve;
+  });
+  let releases = 0;
+  const session = {
+    run: async () => ({}),
+    release: async () => {
+      releases++;
+    },
+  };
+  const runtime = new BrowserDiarizationRuntime({
+    nemoModelUrl: new Uint8Array([1]),
+    ortLoader: async () => ({
+      Tensor: FakeTensor,
+      InferenceSession: {
+        create: () => {
+          markCreateStarted();
+          return new Promise((resolve) => {
+            finishCreate = () => resolve(session);
+          });
+        },
+      },
+    }),
+  });
+
+  const loading = runtime.getDeps({ device: "wasm" });
+  await createStarted;
+  const disposing = runtime.dispose();
+  finishCreate();
+  await assert.rejects(() => loading, /disposed/);
+  await disposing;
+  assert.equal(releases, 1);
+});
+
+test("BrowserPipeline dispose tracks and aborts active encoded-audio decoding", async () => {
+  let finishDecode!: () => void;
+  let decodeAborted = false;
+  const asrStage: AsrStage = {
+    transcribe: async () => ({ chunks: [], text: "", duration: 1 }),
+    dispose: async () => {},
+  };
+  const diarizationStage: DiarizationStage = {
+    diarize: async () => [],
+    dispose: async () => {},
+  };
+  const pipeline = new BrowserPipeline(
+    new Pipeline({ asrStage, diarizationStage }),
+    (_input, _progress, options) =>
+      new Promise((resolve) => {
+        options?.signal?.addEventListener("abort", () => {
+          decodeAborted = true;
+        });
+        finishDecode = () => resolve({ samples: new Float32Array(16_000), sampleRate: 16_000 });
+      }),
+  );
+
+  const processing = pipeline.process(new ArrayBuffer(8));
+  await Promise.resolve();
+  const disposing = pipeline.dispose();
+  finishDecode();
+  await assert.rejects(() => processing);
+  await disposing;
+  assert.equal(decodeAborted, true);
+});
+
+test("BrowserDiarizationRuntime enforces model size and SHA-256 when configured", async () => {
+  const ort: BrowserOrtModule = {
+    Tensor: FakeTensor,
+    InferenceSession: { create: async () => ({ run: async () => ({}) }) },
+  };
+  const oversized = new BrowserDiarizationRuntime({
+    nemoModelUrl: new Uint8Array([1, 2, 3, 4]),
+    nemoModelMaxBytes: 3,
+    ortLoader: async () => ort,
+  });
+  await assert.rejects(() => oversized.getDeps({ device: "wasm" }), /exceeds/);
+
+  const mismatched = new BrowserDiarizationRuntime({
+    nemoModelUrl: new Uint8Array([1, 2, 3]),
+    nemoModelSha256: "0".repeat(64),
+    ortLoader: async () => ort,
+  });
+  await assert.rejects(() => mismatched.getDeps({ device: "wasm" }), /SHA-256/);
+});

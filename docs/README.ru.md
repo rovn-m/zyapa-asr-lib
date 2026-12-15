@@ -16,10 +16,12 @@ npm install github:rovn-m/zyapa-asr-lib#v0.1.0 onnxruntime-node # Node.js
 ## Браузер
 
 ```ts
+import { NEMO_TITANET_LARGE_SHA256 } from "@zil-digital/zyapa-asr";
 import { createBrowserPipeline } from "@zil-digital/zyapa-asr/browser";
 
 const pipeline = createBrowserPipeline({
   nemoModelUrl: "/models/nemo_en_titanet_large.onnx",
+  nemoModelSha256: NEMO_TITANET_LARGE_SHA256,
 });
 
 try {
@@ -40,10 +42,12 @@ try {
 ## Node.js
 
 ```ts
+import { NEMO_TITANET_LARGE_SHA256 } from "@zil-digital/zyapa-asr";
 import { createNodePipeline, readWavFile } from "@zil-digital/zyapa-asr/node";
 
 const pipeline = createNodePipeline({
   nemoModelPath: "/absolute/path/nemo_en_titanet_large.onnx",
+  nemoModelSha256: NEMO_TITANET_LARGE_SHA256,
 });
 
 try {

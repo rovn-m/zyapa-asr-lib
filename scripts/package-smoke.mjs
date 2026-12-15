@@ -35,13 +35,31 @@ try {
     "LICENSE",
     "NOTICE",
     "THIRD_PARTY_NOTICES.md",
+    "docs/models.md",
+    "examples/browser-worker.ts",
+    "CHANGELOG.md",
   ]) {
     assert.ok(paths.includes(required), `tarball is missing ${required}`);
   }
-  assert.equal(
-    paths.some((path) => /\.(onnx|wav|mp3)$/i.test(path)),
-    false,
-  );
+  const rootFiles = new Set([
+    "package.json",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY_NOTICES.md",
+    "CONTRIBUTING.md",
+    "CHANGELOG.md",
+    "CODE_OF_CONDUCT.md",
+    "SECURITY.md",
+  ]);
+  for (const path of paths) {
+    const allowed =
+      rootFiles.has(path) ||
+      /^dist\/(?:browser\/|node\/)?[a-z-]+\.(?:js|js\.map|d\.ts|d\.ts\.map)$/.test(path) ||
+      /^docs\/[A-Za-z0-9._/-]+\.md$/.test(path) ||
+      /^examples\/[a-z-]+\.ts$/.test(path);
+    assert.ok(allowed, `unexpected file in tarball: ${path}`);
+  }
   assert.equal(
     paths.some((path) => /(^|\/)(test|tests|src|node_modules|\.git)(\/|$)/.test(path)),
     false,

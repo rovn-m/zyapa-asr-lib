@@ -107,8 +107,16 @@ export function buildResult(
   const merged = mergeAsrDiar(chunks, diarization, gap);
 
   const rename = new Map<string, string>();
+  const reservedLabels = new Set(fixedSpeakers);
   let index = 0;
-  const nextLabel = () => `SPEAKER_${String(index++).padStart(2, "0")}`;
+  const nextLabel = () => {
+    let candidate: string;
+    do {
+      candidate = `SPEAKER_${String(index++).padStart(2, "0")}`;
+    } while (reservedLabels.has(candidate));
+    reservedLabels.add(candidate);
+    return candidate;
+  };
   const register = (speaker: string) => {
     if (!rename.has(speaker)) {
       rename.set(speaker, fixedSpeakers.has(speaker) ? speaker : nextLabel());

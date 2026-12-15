@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
@@ -69,6 +70,28 @@ test("melFeatures returns finite 80-bin features", async () => {
   assert.ok(features.T > 0);
   assert.equal(features.data.length, 80 * features.T);
   assert.ok(features.data.every(Number.isFinite));
+});
+
+test("melFeatures matches the original product golden vector", async () => {
+  const samples = new Float32Array(1600);
+  for (let index = 0; index < samples.length; index++) {
+    samples[index] = ((index % 17) - 8) / 100 + Math.sin(index * 0.3) * 0.02;
+  }
+  const features = await melFeatures(samples);
+  const expected = JSON.parse(
+    readFileSync(new URL("./fixtures/mel-golden.json", import.meta.url), "utf8"),
+  ) as { T: number; data: number[] };
+
+  assert.equal(features.T, expected.T);
+  assert.equal(features.data.length, expected.data.length);
+  let maximumDifference = 0;
+  for (let index = 0; index < expected.data.length; index++) {
+    maximumDifference = Math.max(
+      maximumDifference,
+      Math.abs(features.data[index] - expected.data[index]),
+    );
+  }
+  assert.ok(maximumDifference < 0.00002, `maximum difference ${maximumDifference}`);
 });
 
 function fakeSegmentationModel(segments: { start: number; end: number; id: number }[]) {
@@ -166,4 +189,58 @@ test("DiarizationEngine honors cancellation before model loading", async () => {
     { name: "AbortError" },
   );
   assert.equal(loaded, false);
+});
+
+test("DiarizationEngine rejects abort during the final segmentation call even with no segments", async () => {
+  const controller = new AbortController();
+  const processor = Object.assign(async () => ({}), {
+    post_process_speaker_diarization: () => [],
+  });
+  const engine = new DiarizationEngine({
+    segmentationLoader: async () => ({
+      processor: processor as SegmentationModel["processor"],
+      model: async () => {
+        controller.abort();
+        return { logits: {} };
+      },
+    }),
+  });
+
+  await assert.rejects(
+    () =>
+      engine.run(
+        new Float32Array(16_000).fill(0.1),
+        { Tensor: FakeTensor, nemoSession: { run: async () => ({}) } },
+        { numSpeakers: null, clusterThreshold: 0.6, segQuality: "auto", seed: null },
+        { signal: controller.signal },
+      ),
+    { name: "AbortError" },
+  );
+  await engine.dispose();
+});
+
+test("DiarizationEngine dispose waits for pending segmentation and releases it", async () => {
+  let finishLoad!: (model: SegmentationModel) => void;
+  let disposed = false;
+  const model = fakeSegmentationModel([]);
+  model.dispose = () => {
+    disposed = true;
+  };
+  const engine = new DiarizationEngine({
+    segmentationLoader: () =>
+      new Promise((resolve) => {
+        finishLoad = resolve;
+      }),
+  });
+  const running = engine.run(
+    new Float32Array(16_000).fill(0.1),
+    { Tensor: FakeTensor, nemoSession: { run: async () => ({}) } },
+    { numSpeakers: null, clusterThreshold: 0.6, segQuality: "fp32", seed: 1 },
+  );
+
+  const disposing = engine.dispose();
+  finishLoad(model);
+  await assert.rejects(() => running, /disposed/);
+  await disposing;
+  assert.equal(disposed, true);
 });

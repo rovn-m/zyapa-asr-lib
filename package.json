@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=18.0.0"
+    "node": "^18.17.0 || ^20.3.0 || >=21.0.0"
   },
   "types": "./dist/index.d.ts",
   "exports": {
@@ -25,14 +25,20 @@
   },
   "files": [
     "dist",
+    "docs",
+    "examples",
     "README.md",
     "LICENSE",
     "NOTICE",
-    "THIRD_PARTY_NOTICES.md"
+    "THIRD_PARTY_NOTICES.md",
+    "CONTRIBUTING.md",
+    "CHANGELOG.md",
+    "CODE_OF_CONDUCT.md",
+    "SECURITY.md"
   ],
   "sideEffects": false,
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node scripts/clean-dist.mjs && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "tsx --test test/*.test.ts",
     "test:quality": "tsx quality/run.ts",
@@ -43,11 +49,11 @@
     "prepare": "npm run build"
   },
   "dependencies": {
-    "@huggingface/transformers": "3.8.1"
+    "@huggingface/transformers": "4.3.2"
   },
   "peerDependencies": {
-    "onnxruntime-node": "^1.21.0",
-    "onnxruntime-web": "^1.21.0"
+    "onnxruntime-node": "1.30.0",
+    "onnxruntime-web": "^1.30.0"
   },
   "peerDependenciesMeta": {
     "onnxruntime-node": {
@@ -61,8 +67,8 @@
     "@eslint/js": "^9.39.1",
     "@types/node": "^22.10.0",
     "eslint": "^9.39.1",
-    "onnxruntime-node": "1.21.0",
-    "onnxruntime-web": "1.27.0",
+    "onnxruntime-node": "1.30.0",
+    "onnxruntime-web": "1.31.1",
     "prettier": "^3.6.2",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",

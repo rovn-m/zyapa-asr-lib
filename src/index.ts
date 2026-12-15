@@ -1,4 +1,12 @@
 export {
+  DEFAULT_NEMO_FETCH_TIMEOUT_MS,
+  DEFAULT_NEMO_MODEL_MAX_BYTES,
+  NEMO_TITANET_LARGE_SHA256,
+  NEMO_TITANET_LARGE_SIZE_BYTES,
+  NEMO_TITANET_LARGE_URL,
+} from "./models.js";
+export { verifyModelIntegrity, type ModelIntegrityOptions } from "./model-integrity.js";
+export {
   AudioValidationError,
   prepareAudio,
   TARGET_SAMPLE_RATE,
@@ -29,6 +37,7 @@ export { alignTranscription, assignSpeaker, buildResult, mergeAsrDiar } from "./
 export {
   AsrEngine,
   MODEL_IDS,
+  MODEL_REVISIONS,
   deloop,
   detectDevice,
   pickDtype,
@@ -47,6 +56,7 @@ export {
 } from "./asr.js";
 export {
   DEFAULT_SEGMENTATION_MODEL,
+  DEFAULT_SEGMENTATION_REVISION,
   DiarizationEngine,
   SEG_AUTO_LONG_SECONDS,
   SEG_AUTO_SHORT_SECONDS,

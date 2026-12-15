@@ -1,3 +1,4 @@
+import { NEMO_TITANET_LARGE_SHA256 } from "@zil-digital/zyapa-asr";
 import { createBrowserPipeline } from "@zil-digital/zyapa-asr/browser";
 import type {
   PipelineProgressEvent,
@@ -30,6 +31,7 @@ const workerScope = self as unknown as {
 
 const pipeline = createBrowserPipeline({
   nemoModelUrl: "/models/nemo_en_titanet_large.onnx",
+  nemoModelSha256: NEMO_TITANET_LARGE_SHA256,
   // Must point to WASM assets from the installed onnxruntime-web version.
   // ortWasmBaseUrl: "/ort/",
 });

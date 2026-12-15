@@ -1,10 +1,5 @@
-import {
-  AutoModelForAudioFrameClassification,
-  AutoProcessor,
-  mel_filter_bank,
-  spectrogram,
-  window_function,
-} from "@huggingface/transformers";
+import { AutoModelForAudioFrameClassification, AutoProcessor } from "@huggingface/transformers";
+import { computeMelSpectrogram } from "./audio-frontend.js";
 
 import { AudioValidationError } from "./audio.js";
 import type { ProgressInfo } from "./asr.js";
@@ -18,9 +13,6 @@ const MIN_SEGMENT_SECONDS = 0.5;
 const MERGE_GAP_SECONDS = 0.4;
 const SILENCE_RMS_FLOOR = 0.002;
 
-const N_FFT = 512;
-const WINDOW_SAMPLES = 400;
-const HOP_SAMPLES = 160;
 const N_MELS = 80;
 const PREEMPHASIS = 0.97;
 const LOG_GUARD = 2 ** -24;
@@ -29,6 +21,7 @@ const AUTO_MAX_SPEAKERS = 8;
 const AUTO_MIN_DURATION = 1.5;
 
 export const DEFAULT_SEGMENTATION_MODEL = "onnx-community/pyannote-segmentation-3.0";
+export const DEFAULT_SEGMENTATION_REVISION = "733a93b6473d019a773298e08cefa686894b1854";
 export const SEG_AUTO_SHORT_SECONDS = 120;
 export const SEG_AUTO_LONG_SECONDS = 1800;
 
@@ -132,48 +125,18 @@ interface InternalSegment {
   id: string;
 }
 
-let cachedMel: { window: Float64Array; filters: number[][] } | null = null;
-function getMel(): { window: Float64Array; filters: number[][] } {
-  if (!cachedMel) {
-    cachedMel = {
-      window: window_function(WINDOW_SAMPLES, "hann", { periodic: false }),
-      filters: mel_filter_bank(
-        N_FFT / 2 + 1,
-        N_MELS,
-        0,
-        SAMPLE_RATE / 2,
-        SAMPLE_RATE,
-        "slaney",
-        "slaney",
-      ),
-    };
-  }
-  return cachedMel;
-}
-
 /** Computes NeMo-compatible normalized log-mel features for a mono 16 kHz slice. */
 export async function melFeatures(slice: Float32Array): Promise<{ data: Float32Array; T: number }> {
   if (slice.length === 0) {
     throw new AudioValidationError("cannot extract embeddings from an empty segment");
   }
-  const { window, filters } = getMel();
   const preemphasized = new Float32Array(slice.length);
   preemphasized[0] = slice[0];
   for (let index = 1; index < slice.length; index++) {
     preemphasized[index] = slice[index] - PREEMPHASIS * slice[index - 1];
   }
-
-  const spectrum = await spectrogram(preemphasized, window, WINDOW_SAMPLES, HOP_SAMPLES, {
-    fft_length: N_FFT,
-    power: 2,
-    center: true,
-    pad_mode: "reflect",
-    mel_filters: filters,
-    mel_floor: 1e-10,
-    transpose: false,
-  });
-  const [melCount, frames] = spectrum.dims as [number, number];
-  const data = new Float32Array(spectrum.data as Float32Array);
+  const { data, T: frames } = computeMelSpectrogram(preemphasized);
+  const melCount = N_MELS;
 
   for (let index = 0; index < data.length; index++) {
     data[index] = Math.log(data[index] + LOG_GUARD);
@@ -418,7 +381,9 @@ export class DiarizationEngine {
   private readonly segmentationLoader: SegmentationLoader;
   private readonly segmentationModelId: string;
   private cached: { key: string; model: SegmentationModel } | null = null;
+  private loading: { key: string; promise: Promise<SegmentationModel> } | null = null;
   private disposed = false;
+  private disposePromise: Promise<void> | null = null;
 
   constructor(private readonly config: DiarizationEngineConfig = {}) {
     this.segmentationLoader = config.segmentationLoader ?? defaultSegmentationLoader;
@@ -436,25 +401,53 @@ export class DiarizationEngine {
   ): Promise<SegmentationModel> {
     this.assertUsable();
     throwIfAborted(signal);
-    const key = `${this.segmentationModelId}|${this.config.revision ?? ""}|${dtype}`;
+    const revision =
+      this.config.revision ??
+      (this.segmentationModelId === DEFAULT_SEGMENTATION_MODEL
+        ? DEFAULT_SEGMENTATION_REVISION
+        : "main");
+    const key = `${this.segmentationModelId}|${revision}|${dtype}`;
     if (this.cached?.key === key) return this.cached.model;
-    if (this.cached) {
-      await this.cached.model.dispose?.();
-      this.cached = null;
+    if (this.loading) {
+      if (this.loading.key !== key) {
+        throw new Error("another segmentation model load is already in progress");
+      }
+      const model = await this.loading.promise;
+      throwIfAborted(signal);
+      return model;
     }
 
-    const model = await this.segmentationLoader(this.segmentationModelId, {
-      ...this.config.segmentationOptions,
-      dtype,
-      ...(this.config.revision ? { revision: this.config.revision } : {}),
-      progress_callback: onProgress,
-    });
-    if (signal?.aborted) {
-      await model.dispose?.();
+    const pending = (async () => {
+      if (this.cached) {
+        const previous = this.cached;
+        this.cached = null;
+        await previous.model.dispose?.();
+      }
+      this.assertUsable();
       throwIfAborted(signal);
+      const model = await this.segmentationLoader(this.segmentationModelId, {
+        ...this.config.segmentationOptions,
+        dtype,
+        ...(revision ? { revision } : {}),
+        progress_callback: onProgress,
+      });
+      if (this.disposed) {
+        await model.dispose?.();
+        throw new Error("diarization engine is disposed");
+      }
+      if (signal?.aborted) {
+        await model.dispose?.();
+        throwIfAborted(signal);
+      }
+      this.cached = { key, model };
+      return model;
+    })();
+    this.loading = { key, promise: pending };
+    try {
+      return await pending;
+    } finally {
+      if (this.loading?.promise === pending) this.loading = null;
     }
-    this.cached = { key, model };
-    return model;
   }
 
   private async segmentChunk(
@@ -495,6 +488,7 @@ export class DiarizationEngine {
       const chunk = samples.subarray(start, Math.min(samples.length, start + step));
       if (chunk.length < 0.3 * SAMPLE_RATE) break;
       segments.push(...(await this.segmentChunk(segmentation, chunk, start / SAMPLE_RATE)));
+      throwIfAborted(hooks.signal);
       completed++;
       hooks.onProgress?.((completed / total) * 0.45, "seg-window", completed, total);
       await yieldToEventLoop();
@@ -529,6 +523,7 @@ export class DiarizationEngine {
     const dtype = resolveSegDtype(options.segQuality, samples.length / SAMPLE_RATE);
     const segmentation = await this.loadSegmentation(dtype, hooks.onModelProgress, hooks.signal);
     const allSegments = await this.segment(segmentation, samples, hooks);
+    throwIfAborted(hooks.signal);
     if (allSegments.length === 0) {
       hooks.onProgress?.(1, "done");
       return [];
@@ -587,11 +582,16 @@ export class DiarizationEngine {
   }
 
   async dispose(): Promise<void> {
-    if (this.disposed) return;
+    if (this.disposePromise) return this.disposePromise;
     this.disposed = true;
-    const model = this.cached?.model;
-    this.cached = null;
-    await model?.dispose?.();
+    this.disposePromise = (async () => {
+      const pending = this.loading?.promise;
+      if (pending) await pending.catch(() => undefined);
+      const model = this.cached?.model;
+      this.cached = null;
+      await model?.dispose?.();
+    })();
+    return this.disposePromise;
   }
 }
 

@@ -11,10 +11,10 @@ All notable changes to this library are documented here. The format follows [Kee
 - Browser adapter with Web Audio decoding, lazy ONNX Runtime Web loading, and NeMo URL/buffer support.
 - Node adapter with lazy ONNX Runtime Node loading, NeMo path/buffer support, and PCM16 WAV helpers.
 - Independent `AsrEngine`, `DiarizationEngine`, chunked Whisper, diarization, and alignment APIs.
-- Instance-scoped model caches, configurable model IDs/revisions/cache options, and optional seeded clustering.
+- Instance-scoped model caches, pinned default model revisions, configurable model IDs/revisions/cache options, optional NeMo SHA-256 verification, and optional seeded clustering.
 - PCM validation/resampling and structured validation/stage errors.
 - Unicode-aware repeated-token cleanup, including Cyrillic text.
-- Synthetic unit/contract tests, optional private-fixture DER/WER runner, CI, and packed-artifact consumer verification.
+- Synthetic unit/contract tests, product-derived synthetic mel golden coverage, optional private-fixture DER/WER runner, CI, and packed-artifact consumer verification.
 - English and Russian usage documentation, model provenance/checksums, and product migration guide.
 
 ### Excluded from the public artifact

@@ -130,3 +130,60 @@ test("createNodePipeline maps ASR backend selection to Transformers.js CPU", asy
   assert.deepEqual(devices, ["cpu"]);
   await pipeline.dispose();
 });
+
+test("NodeDiarizationRuntime dispose releases a session created during disposal", async () => {
+  let finishCreate!: () => void;
+  let markCreateStarted!: () => void;
+  const createStarted = new Promise<void>((resolve) => {
+    markCreateStarted = resolve;
+  });
+  let releases = 0;
+  const session = {
+    run: async () => ({}),
+    release: async () => {
+      releases++;
+    },
+  };
+  const runtime = new NodeDiarizationRuntime({
+    nemoModel: new Uint8Array([1]),
+    ortLoader: async () => ({
+      Tensor: FakeTensor,
+      InferenceSession: {
+        create: () => {
+          markCreateStarted();
+          return new Promise((resolve) => {
+            finishCreate = () => resolve(session);
+          });
+        },
+      },
+    }),
+  });
+
+  const loading = runtime.getDeps({ device: "wasm" });
+  await createStarted;
+  const disposing = runtime.dispose();
+  finishCreate();
+  await assert.rejects(() => loading, /disposed/);
+  await disposing;
+  assert.equal(releases, 1);
+});
+
+test("NodeDiarizationRuntime enforces model size and SHA-256 when configured", async () => {
+  const ort: NodeOrtModule = {
+    Tensor: FakeTensor,
+    InferenceSession: { create: async () => ({ run: async () => ({}) }) },
+  };
+  const oversized = new NodeDiarizationRuntime({
+    nemoModel: new Uint8Array([1, 2, 3, 4]),
+    nemoModelMaxBytes: 3,
+    ortLoader: async () => ort,
+  });
+  await assert.rejects(() => oversized.getDeps({ device: "wasm" }), /exceeds/);
+
+  const mismatched = new NodeDiarizationRuntime({
+    nemoModel: new Uint8Array([1, 2, 3]),
+    nemoModelSha256: "0".repeat(64),
+    ortLoader: async () => ort,
+  });
+  await assert.rejects(() => mismatched.getDeps({ device: "wasm" }), /SHA-256/);
+});

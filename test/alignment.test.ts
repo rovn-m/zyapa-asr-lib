@@ -96,3 +96,25 @@ test("mergeAsrDiar does not merge chunks from different optional channels", () =
   assert.equal(utterances[0].channel, "mic");
   assert.equal(utterances[1].channel, "meeting");
 });
+
+test("buildResult does not reuse reserved fixed labels for other speakers", () => {
+  const result = buildResult(
+    [
+      { start: 0, end: 1, text: "fixed", speaker: "SPEAKER_00" },
+      { start: 2, end: 3, text: "other" },
+    ],
+    [
+      { start: 0, end: 1, speaker: "SPEAKER_00" },
+      { start: 2, end: 3, speaker: "raw-other" },
+    ],
+    3,
+    1,
+    new Set(["SPEAKER_00"]),
+  );
+
+  assert.deepEqual(
+    result.utterances.map((utterance) => utterance.speaker),
+    ["SPEAKER_00", "SPEAKER_01"],
+  );
+  assert.equal(result.numSpeakers, 2);
+});

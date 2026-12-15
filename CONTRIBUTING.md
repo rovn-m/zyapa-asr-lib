@@ -2,10 +2,11 @@
 
 ## Setup
 
-Requirements: Node.js 20 or 22 for development and Git.
+Requirements: Node.js `^18.17.0`, `^20.3.0`, or `>=21.0.0` for development (CI additionally covers 18.17.0, 20, and 22) and Git.
 
 ```bash
 npm ci
+npm audit --audit-level=high
 npm run lint
 npm run typecheck
 npm test

@@ -6,7 +6,7 @@ The library source and npm tarball do not vendor third-party binaries, model wei
 
 | Project | Role | License declared by the inspected package |
 | --- | --- | --- |
-| [Transformers.js](https://github.com/huggingface/transformers.js) (`@huggingface/transformers@3.8.1`) | Whisper and pyannote inference, audio utilities | Apache-2.0 |
+| [Transformers.js](https://github.com/huggingface/transformers.js) (`@huggingface/transformers@4.3.2`) | Whisper and pyannote inference/model loading | Apache-2.0 |
 | [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (`onnxruntime-web`) | Browser NeMo inference | MIT |
 | [ONNX Runtime Node](https://github.com/microsoft/onnxruntime) (`onnxruntime-node`) | Node NeMo inference | MIT |
 
